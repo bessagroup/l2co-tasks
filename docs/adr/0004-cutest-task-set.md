@@ -374,6 +374,33 @@ Measured on Oscar on 2026-10-08. The scripts are in
   optimizer family. An IPOPT cell at the size cap (25,000 evaluations ×
   25 realizations) takes about 9 minutes.
 
+## Train and test halves
+
+Choosing an optimizer per problem (round-robin, two-stage, RL2CO) needs
+problems to choose on and unseen problems to score on (l2co-tasks#62).
+`cutest_train` and `cutest_test` split `cutest` in two:
+
+- **By SIF problem.** Every size of a problem is on the same side, so a
+  held-out problem is not seen at another size during training.
+- **Seeded 50/50.** `cutest_problem_split` ranks the problems by
+  `sha256("<seed>:<problem>")` and puts the first half (rounded up) in
+  train. It uses only the standard library, so the split depends on the
+  seed and the names alone. Seed 0 on the committed table gives 135
+  problems (223 tasks) in train and 135 (244 tasks) in test.
+- **In the sampler.** `CutestTableSampler(split=..., split_seed=...)`
+  filters the rows it already lists and changes nothing else, so a
+  half's task has the same ID as in `cutest` (ADR 0008), and the halves
+  can be read from the `cutest` store
+  (`databank_2026_11/cutest_modopt_fixed2000.zarr`).
+
+`tests/test_cutest_split.py` pins the seed-0 split. A change to the seed,
+the rule or the committed table fails it: the halves read from the store
+must then be read again.
+
+The bbob-family splits group problems by base landscape (ADR 0007).
+That does not apply here: `base_landscape()` knows only the analytic
+suites and raises `KeyError` for CUTEst.
+
 ## Not covered
 
 - Bound-constrained and constrained problems.
@@ -402,3 +429,9 @@ Measured on Oscar on 2026-10-08. The scripts are in
 - **Compiling on demand under a file lock.** Rejected: it depends on file
   locking on the shared filesystem, and the first cell for each problem
   pays the compile time inside its wall-clock limit.
+- **A split by base landscape, or one stratified by size, objective type
+  or difficulty.** Rejected: base landscapes don't cover CUTEst, and the
+  plain split by problem was decided in l2co-tasks#62.
+- **The halves written out as lists in their YAMLs,** as the
+  joint-selection sets are. Rejected: the split is a function of the
+  table, so a rule in the sampler keeps it reproducible from the table.

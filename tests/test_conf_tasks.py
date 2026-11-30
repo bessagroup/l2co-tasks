@@ -331,8 +331,12 @@ _SLOW = {
 }
 
 
+# The CUTEst task set and its train/test halves (l2co-tasks#62).
+_CUTEST = {"cutest", "cutest_train", "cutest_test"}
+
+
 def _cutest_ready() -> str | None:
-    """Why the ``cutest`` task set can't be built here, or ``None``.
+    """Why the ``cutest`` task sets can't be built here, or ``None``.
 
     It needs pycutest with a CUTEst installation, and a committed
     ``global_min`` table with at least one valued row (ADR 0004); the table
@@ -408,7 +412,7 @@ def test_sample_task_distribution(
         pytest.skip("installed bbob-jax predates the BBOB-noisy suite")
     if config_name in _NEEDS_LSGO and not _HAS_LSGO:
         pytest.skip("installed bbob-jax predates the CEC 2013 LSGO suite")
-    if config_name == "cutest" and (reason := _cutest_ready()) is not None:
+    if config_name in _CUTEST and (reason := _cutest_ready()) is not None:
         pytest.skip(reason)
 
     # mnist1d, spirals, gaussian_classification ship relative

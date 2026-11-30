@@ -23,6 +23,7 @@ from ._src.cutest_task import (
     CutestTableSampler,
     create_cutest_task,
     cutest_global_min_overrides,
+    cutest_problem_split,
 )
 from ._src.embedded_task import create_embedded_bbob_task
 from ._src.euler import EulerTaskSampler, create_euler_task
@@ -84,6 +85,7 @@ __all__ = [
     "create_cec2017_task",
     "create_cutest_task",
     "cutest_global_min_overrides",
+    "cutest_problem_split",
     "cutest_sizes",
     "cutest_soltn",
     "create_embedded_bbob_task",
