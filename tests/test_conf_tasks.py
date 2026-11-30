@@ -40,12 +40,18 @@ _NEEDS_BBOB_NOISY = {
     "bbob_headroom_toy",
     "joint_selection_train",
     "joint_selection_test",
+    "joint_selection_test_half",
+    "joint_selection_test_le50",
 }
 _HAS_BBOB_NOISY = hasattr(bbob_jax, "bbob_noisy_registry")
 
 # Configs whose data generator needs the CEC 2013 LSGO suite, which ships
 # with bbob-jax releases newer than 2.0.0; on older installs they skip.
-_NEEDS_LSGO = {"cec2013lsgo"}
+_NEEDS_LSGO = {
+    "cec2013lsgo",
+    "cec2013lsgo_unimodal",
+    "cec2013lsgo_multimodal",
+}
 _HAS_LSGO = hasattr(bbob_jax, "cec2013lsgo_registry")
 
 # OmegaConf overlays merged on top of each raw YAML before sampling.
@@ -318,6 +324,10 @@ _SLOW = {
     # 100-task joint-selection composites, likewise in full.
     "joint_selection_train",
     "joint_selection_test",
+    # The whole 339-task test half they were chosen from, likewise.
+    "joint_selection_test_half",
+    # joint_selection_test at d <= 50 (62 tasks), likewise.
+    "joint_selection_test_le50",
 }
 
 
