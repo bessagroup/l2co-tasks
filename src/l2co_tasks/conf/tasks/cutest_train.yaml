@@ -1,0 +1,58 @@
+# cutest_train -- the train half of cutest.yaml (l2co-tasks#62): the
+# 223 tasks of the 135 SIF problems on the train side. Together with
+# cutest_test it splits cutest.yaml's 467 tasks (270 problems) in two
+# disjoint halves.
+#
+# The split is by SIF problem, so every size of a problem is on one side.
+# Each problem is ranked by sha256("<split_seed>:<problem>") and the first
+# half (135 problems) is train, the rest (135) test; see
+# l2co_tasks.cutest_problem_split. The split is not by base landscape
+# (ADR 0007): base_landscape() knows only the analytic suites and raises
+# KeyError for CUTEst. A different seed, or a change to the committed
+# table, gives a different split; tests/test_cutest_split.py pins this one.
+#
+# Every row, and task_kwargs, data_generator and schema, is as in
+# cutest.yaml, so every task hashes as in the full set and this half can
+# be read by task ID from the cutest store
+# (databank_2026_11/cutest_modopt_fixed2000.zarr). See cutest.yaml for
+# what the set is and what it needs (the [cutest] extra and CUTEst).
+sampler:
+  _target_: l2co_tasks.CutestTableSampler
+  # null: the committed table. A path lists a provisional table instead,
+  # as l2co_experiments' cutest_floor_test does with the table
+  # experiment's output; task_kwargs.table follows it.
+  table: null
+  # One table holds every CUTEst size; this set is the n <= 100 part of
+  # it (ADR 0006).
+  min_n: null
+  max_n: 100
+  # Which half of the problems to list, and the seed of the split.
+  split: train
+  split_seed: 0
+sampler_kwargs:
+
+experimentdata:
+  domain:
+    input: {}       # CutestTableSampler adds `problem` and `sif_params`
+
+task_kwargs:
+  # Read every task's global_min from the table that listed it.
+  table: ${..sampler.table}
+
+data_generator:
+  # Factory function that creates a Task object from each ExperimentData row
+  _target_: l2co_tasks.create_cutest_task
+  _partial_: True
+
+schema:
+  # Feature schema used by FeatureProcessor to encode task metadata for the model
+  dimensionality: continuous
+  cutest_objective:
+    - sum of squares
+    - quadratic
+    - other
+  cutest_origin:
+    - academic
+    - modelling
+    - real-world
+  cutest_internal: boolean

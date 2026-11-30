@@ -46,7 +46,7 @@ import csv
 import functools
 import hashlib
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -533,6 +533,40 @@ def create_cutest_task(
     )
 
 
+def cutest_problem_split(
+    problems: Iterable[str], seed: int = 0
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Split SIF problem names into a train and a test half.
+
+    Each problem is ranked by the sha256 of ``"{seed}:{problem}"``; the
+    first half (rounded up) is train, the rest test. The rule uses only
+    the standard library, so a split depends on the seed and the names
+    alone, not on a library version. Every size of a problem lands on the
+    same side, since the split sees only the name.
+
+    Parameters
+    ----------
+    problems : iterable of str
+        SIF problem names; duplicates count once.
+    seed : int, optional
+        Which split. ``0`` (the default) is the one ``cutest_train`` and
+        ``cutest_test`` use.
+
+    Returns
+    -------
+    train, test : tuple of str
+        The two halves, each sorted by name.
+    """
+    ranked = sorted(
+        set(problems),
+        key=lambda problem: hashlib.sha256(
+            f"{seed}:{problem}".encode()
+        ).hexdigest(),
+    )
+    cut = math.ceil(len(ranked) / 2)
+    return tuple(sorted(ranked[:cut])), tuple(sorted(ranked[cut:]))
+
+
 class CutestTableSampler(Block):
     """The CUTEst task set: one row per valued row of a ``global_min`` table.
 
@@ -554,6 +588,19 @@ class CutestTableSampler(Block):
     min_n, max_n : int or None, optional
         List only rows with ``min_n <= n <= max_n`` variables; ``None``
         (the default) leaves that side open.
+    split : {None, "train", "test"}, optional
+        List only the rows of one half of the problems those rows cover,
+        as :func:`cutest_problem_split` splits them; ``None`` (the
+        default) lists every row. The rows are the same as without a
+        split, in the same order, so a half's tasks have the same IDs as
+        in the whole set.
+    split_seed : int, optional
+        The seed of the split (default ``0``).
+
+    Raises
+    ------
+    ValueError
+        If ``split`` is not ``None``, ``"train"`` or ``"test"``.
     """
 
     def __init__(
@@ -561,10 +608,18 @@ class CutestTableSampler(Block):
         table: str | Path | None = None,
         min_n: int | None = None,
         max_n: int | None = None,
+        split: str | None = None,
+        split_seed: int = 0,
     ):
         self.table = None if table is None else Path(table)
         self.min_n = None if min_n is None else int(min_n)
         self.max_n = None if max_n is None else int(max_n)
+        if split not in (None, "train", "test"):
+            raise ValueError(
+                f"split must be 'train', 'test' or None, not {split!r}"
+            )
+        self.split = split
+        self.split_seed = int(split_seed)
 
     def _in_range(self, n: int | None) -> bool:
         if n is None:
@@ -589,6 +644,12 @@ class CutestTableSampler(Block):
             for (problem, params), row in sorted(_read_table(path).items())
             if not row.excluded and self._in_range(row.n)
         ]
+        if self.split is not None:
+            train, test = cutest_problem_split(
+                {row["problem"] for row in rows}, seed=self.split_seed
+            )
+            half = set(train if self.split == "train" else test)
+            rows = [row for row in rows if row["problem"] in half]
         if not rows:
             raise ValueError(
                 f"the CUTEst table {path} has no row with a value and "

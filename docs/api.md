@@ -63,6 +63,12 @@ the tasks then read their `global_min` from the same file.
 
 ::: l2co_tasks.CutestTableSampler
 
+`conf/tasks/cutest_train.yaml` and `cutest_test.yaml` split that set by SIF
+problem, 135 problems each (ADR 0004): every size of a problem is on one
+side, and every task keeps its ID from `cutest`.
+
+::: l2co_tasks.cutest_problem_split
+
 The sizes a problem lists, and the optimum its SIF file records for
 each, are read straight from the SIF file in `MASTSIF`, without pycutest.
 The experiment that builds the `global_min` table uses them.
