@@ -42,6 +42,7 @@ _NEEDS_BBOB_NOISY = {
     "joint_selection_test",
     "joint_selection_test_half",
     "joint_selection_test_le50",
+    "static_dynamic_cases",
 }
 _HAS_BBOB_NOISY = hasattr(bbob_jax, "bbob_noisy_registry")
 

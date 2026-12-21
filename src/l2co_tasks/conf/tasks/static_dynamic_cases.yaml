@@ -1,0 +1,96 @@
+# static_dynamic_cases -- the tasks of the static-dynamic-cases study:
+# problems on which one static optimizer wins (case A) and problems on
+# which a two-stage schedule over several optimizers beats every static
+# optimizer (case B), for a later analysis of dynamic algorithm
+# selection.
+#
+# 8 tasks (case A: 4, case B: 4; bbob: 2, bbob_embedded: 2,
+# bbob_noisy: 2, cec2005: 2), on 8 different base landscapes.
+# The study planned ten tasks (five per case). The user chose four per
+# case on 2026-12-17, because no fifth case-B task won clearly.
+#
+# Portfolio (the four members of the RL2CO paper, paper settings):
+#   crfmnes  CR-FM-NES, std_init 0.2
+#   mr15ga   MR15-GA, std_init 0.2
+#   rprop    Rprop, learning rate 1e-2
+#   lbfgs    L-BFGS
+# Budget B = min(1000 d, 1e5) evaluations, 25 realizations, seed-0
+# instance. A switch uses the warm start (transfer mode `full`).
+#
+# Selection (l2co_experiments scripts/static_dynamic_selection.py, run
+# of 2026-12-17; vault files/switch-dynamics/20261209-mjt/selection.json)
+# on the sweep stores switch_sweep_shortlist, switch_sweep_crfmnes and
+# switch_sweep_three_stage in databank_2026_11. The measure is the AUC
+# of the ERTD (expected-runtime ECDF over log evaluations per dimension,
+# 0.1 to 2.5e4); the seed spread is the standard deviation of the
+# single-run AUC over the 25 realizations.
+#   * case A: the member has the highest AUC, at least 2 spreads above
+#     the second member; no other member lies above it on more than 10%
+#     of the log cost axis; it reaches at least 90% of the targets; no
+#     two-stage schedule beats it by more than the spread.
+#   * case B: the schedule beats the best member (VBS) by more than the
+#     spread. f105 and lunacek pass the strong rule (2 spreads, a member
+#     above the schedule on at most 10% of the axis). skew_rastrigin and
+#     f12 cross on 12% and 16% of the axis, near the start, and are the
+#     user's choice.
+# The evidence (sweep figures, margins, seed spreads) is the vault
+# document docs/static-dynamic-cases.md.
+#
+# Two columns per row are tags of the study, not factory arguments:
+# f3dasm passes a factory only the columns it names, so the tasks and
+# their hashes are those of the sweep stores (each row's comment gives
+# its task id and its DATASET set).
+#   case    "A" or "B".
+#   winner  the expected winner as stages "member:fraction -> member",
+#           where the fraction is the planned share k/B of the budget
+#           of each stage but the last. A case-A winner is one member.
+#
+# Composite config, as joint_selection_test: one part per suite with
+# explicit input rows.
+sampler:
+  _target_: f3dasm.create_sampler
+  sampler: "random"  # identity: n_samples=0 appends no rows
+sampler_kwargs:
+  n_samples: 0
+
+parts:
+  # bbob: 2 tasks
+  - data_generator:
+      _target_: l2co_tasks.create_bbob_task
+      _partial_: True
+    task_kwargs:
+    input_data:
+      - {fn_name: lunacek_bi_rastrigin, dimensionality: 2, seed: 0, case: B, winner: "crfmnes:0.1 -> lbfgs"}  # neither, c2149962c402b749
+      - {fn_name: skew_rastrigin_bueche, dimensionality: 3, seed: 0, case: B, winner: "mr15ga:0.1 -> rprop"}  # neither, 45ff1a67ec5fd9b6
+  # bbob_embedded: 2 tasks
+  - data_generator:
+      _target_: l2co_tasks.create_embedded_bbob_task
+      _partial_: True
+    task_kwargs:
+      bulk_scale: 0.0
+    input_data:
+      - {fn_name: schaffer_f7_condition_10, intrinsic_dim: 10, ambient_dim: 64, seed: 0, case: A, winner: crfmnes}  # test, 7c3ddc63567da7d3
+      - {fn_name: step_ellipsoid, intrinsic_dim: 5, ambient_dim: 1024, seed: 0, case: A, winner: mr15ga}  # test, 709d9917146a0d92
+  # bbob_noisy: 2 tasks
+  - data_generator:
+      _target_: l2co_tasks.create_bbob_noisy_task
+      _partial_: True
+    task_kwargs:
+    input_data:
+      - {fn_name: bbob_noisy_f108, dimensionality: 40, seed: 0, case: A, winner: rprop}  # train, e5f7ff28fab3cd0e
+      - {fn_name: bbob_noisy_f105, dimensionality: 10, seed: 0, case: B, winner: "lbfgs:0.25 -> crfmnes"}  # neither, 918faf44268901de
+  # cec2005: 2 tasks
+  - data_generator:
+      _target_: l2co_tasks.create_cec2005_task
+      _partial_: True
+    task_kwargs:
+    input_data:
+      - {fn_name: f2, dimensionality: 50, seed: 0, case: A, winner: lbfgs}  # test, 54a986551dd77419
+      - {fn_name: f12, dimensionality: 50, seed: 0, case: B, winner: "lbfgs:0.5 -> mr15ga"}  # neither, 785dc0ae6202b227
+
+schema:
+  # joint_selection_test's schema: the features that every task of
+  # the five suites tags.
+  dimensionality: continuous
+  unimodal: boolean
+  deterministic: boolean
